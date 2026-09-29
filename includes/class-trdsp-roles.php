@@ -268,6 +268,9 @@ class TRDSP_Roles {
 		if ( ! current_user_can( 'promote_users' ) ) {
 			return;
 		}
+		if ( $user instanceof WP_User && get_current_user_id() === (int) $user->ID ) {
+			return;
+		}
 		self::render_role_checkboxes( $user );
 	}
 
@@ -310,6 +313,12 @@ class TRDSP_Roles {
 			wp_die( esc_html__( 'Security check failed.', 'trade-dispatch' ) );
 		}
 		if ( ! current_user_can( 'promote_users' ) || ! current_user_can( 'edit_user', $user_id ) ) {
+			wp_die( esc_html__( 'Unauthorized.', 'trade-dispatch' ) );
+		}
+		if ( get_current_user_id() === $user_id ) {
+			wp_die( esc_html__( 'You cannot change your own Trade Dispatch roles.', 'trade-dispatch' ) );
+		}
+		if ( ! current_user_can( 'promote_user', $user_id ) ) {
 			wp_die( esc_html__( 'Unauthorized.', 'trade-dispatch' ) );
 		}
 		$user = get_userdata( $user_id );

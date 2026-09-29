@@ -6,7 +6,7 @@
  *
  * Plugin Name: Trade Dispatch
  * Description: Field service management for small trades: customers, jobs, scheduling, and a client portal on your own WordPress site.
- * Version: 0.3.53
+ * Version: 0.3.54
  * Author: Land Tech Web Designs, Corp
  * Author URI: https://landtechwebdesigns.com
  * Plugin URI: https://tradedispatch.app
@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 if ( ! defined( 'TRDSP_VERSION' ) ) {
-	define( 'TRDSP_VERSION', '0.3.53' );
+	define( 'TRDSP_VERSION', '0.3.54' );
 }
 if ( ! defined( 'TRDSP_DB_VERSION' ) ) {
 	define( 'TRDSP_DB_VERSION', '4' );

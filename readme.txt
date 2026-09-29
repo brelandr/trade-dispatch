@@ -4,7 +4,7 @@ Tags: booking, scheduling, jobs, dispatch, field-service
 Requires at least: 6.2
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 0.3.53
+Stable tag: 0.3.54
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -81,6 +81,9 @@ The public forms use a WordPress security token that can expire when the page is
 
 == Changelog ==
 
+= 0.3.54 =
+* Fix: Extra Trade Dispatch roles cannot be changed on your own profile. The role checkboxes are hidden for the current user, and profile save refuses self-edits.
+
 = 0.3.53 =
 * Fix: Job and estimate list queries splat prepare() replacements. Latest-note lookup uses a two-placeholder join so Plugin Check can count replacements.
 
@@ -128,6 +131,9 @@ The public forms use a WordPress security token that can expire when the page is
 0.3.42 through 0.1.0 added customers, jobs, estimates, notes, booking and portal shortcodes/blocks, Customer/Employee/Dispatcher roles, the Requests inbox, the Emails screen, services, suggested visit times, recurring jobs, printed work orders, crew tomorrow emails, GDPR export/erase, and extension hooks (including email placeholders) so add-ons can show invoices, photos, time, and checklists without changing free records.
 
 == Upgrade Notice ==
+
+= 0.3.54 =
+Trade Dispatch extra roles can no longer be assigned or removed on your own profile.
 
 = 0.3.47 =
 Custom-table queries use the WordPress 6.2 identifier placeholder.
