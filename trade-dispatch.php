@@ -6,7 +6,7 @@
  *
  * Plugin Name: Trade Dispatch
  * Description: Field service management for small trades: customers, jobs, scheduling, and a client portal on your own WordPress site.
- * Version: 0.3.54
+ * Version: 0.3.56
  * Author: Land Tech Web Designs, Corp
  * Author URI: https://landtechwebdesigns.com
  * Plugin URI: https://tradedispatch.app
@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 if ( ! defined( 'TRDSP_VERSION' ) ) {
-	define( 'TRDSP_VERSION', '0.3.54' );
+	define( 'TRDSP_VERSION', '0.3.56' );
 }
 if ( ! defined( 'TRDSP_DB_VERSION' ) ) {
 	define( 'TRDSP_DB_VERSION', '4' );
@@ -49,6 +49,7 @@ require_once TRDSP_PLUGIN_DIR . 'includes/class-trdsp-mail.php';
 require_once TRDSP_PLUGIN_DIR . 'includes/class-trdsp-requests.php';
 require_once TRDSP_PLUGIN_DIR . 'includes/class-trdsp-email-templates.php';
 require_once TRDSP_PLUGIN_DIR . 'includes/class-trdsp-privacy.php';
+require_once TRDSP_PLUGIN_DIR . 'includes/class-trdsp-disposable-email.php';
 require_once TRDSP_PLUGIN_DIR . 'includes/class-trdsp-booking.php';
 require_once TRDSP_PLUGIN_DIR . 'includes/class-trdsp-portal.php';
 require_once TRDSP_PLUGIN_DIR . 'includes/class-trdsp-blocks.php';
@@ -66,4 +67,5 @@ function trdsp_deactivate() {
 	wp_clear_scheduled_hook( 'trdsp_cron_recurring_jobs' );
 }
 
+add_action( 'plugins_loaded', array( 'TRDSP_Disposable_Email', 'init' ), 5 );
 add_action( 'plugins_loaded', array( 'TRDSP_Plugin', 'instance' ) );

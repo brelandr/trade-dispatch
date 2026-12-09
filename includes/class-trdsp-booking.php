@@ -173,24 +173,35 @@ class TRDSP_Booking {
 			exit;
 		}
 
+		$phone     = isset( $_POST['trdsp_phone'] ) ? sanitize_text_field( wp_unslash( $_POST['trdsp_phone'] ) ) : '';
+		$address_1 = isset( $_POST['trdsp_address_1'] ) ? sanitize_text_field( wp_unslash( $_POST['trdsp_address_1'] ) ) : '';
+		$city      = isset( $_POST['trdsp_city'] ) ? sanitize_text_field( wp_unslash( $_POST['trdsp_city'] ) ) : '';
+		$state     = isset( $_POST['trdsp_state'] ) ? sanitize_text_field( wp_unslash( $_POST['trdsp_state'] ) ) : '';
+		$postcode  = isset( $_POST['trdsp_postcode'] ) ? sanitize_text_field( wp_unslash( $_POST['trdsp_postcode'] ) ) : '';
+		$notes     = isset( $_POST['trdsp_notes'] ) ? sanitize_textarea_field( wp_unslash( $_POST['trdsp_notes'] ) ) : '';
+
 		$existing = TRDSP_Customers::get_by_email( $email );
-		$cust_id  = $existing ? (int) $existing['id'] : 0;
-		$cust_id  = TRDSP_Customers::save(
-			array(
-				'id'        => $cust_id,
-				'name'      => $name,
-				'email'     => $email,
-				'phone'     => isset( $_POST['trdsp_phone'] ) ? sanitize_text_field( wp_unslash( $_POST['trdsp_phone'] ) ) : '',
-				'address_1' => isset( $_POST['trdsp_address_1'] ) ? sanitize_text_field( wp_unslash( $_POST['trdsp_address_1'] ) ) : '',
-				'city'      => isset( $_POST['trdsp_city'] ) ? sanitize_text_field( wp_unslash( $_POST['trdsp_city'] ) ) : '',
-				'state'     => isset( $_POST['trdsp_state'] ) ? sanitize_text_field( wp_unslash( $_POST['trdsp_state'] ) ) : '',
-				'postcode'  => isset( $_POST['trdsp_postcode'] ) ? sanitize_text_field( wp_unslash( $_POST['trdsp_postcode'] ) ) : '',
-				'notes'     => isset( $_POST['trdsp_notes'] ) ? sanitize_textarea_field( wp_unslash( $_POST['trdsp_notes'] ) ) : '',
-			)
-		);
-		if ( is_wp_error( $cust_id ) ) {
-			wp_safe_redirect( esc_url_raw( add_query_arg( 'trdsp_booked', 'error', $redirect ) ) );
-			exit;
+		if ( $existing ) {
+			// Public unauthenticated form: never overwrite an existing customer record by email lookup.
+			$cust_id = (int) $existing['id'];
+		} else {
+			$cust_id = TRDSP_Customers::save(
+				array(
+					'id'        => 0,
+					'name'      => $name,
+					'email'     => $email,
+					'phone'     => $phone,
+					'address_1' => $address_1,
+					'city'      => $city,
+					'state'     => $state,
+					'postcode'  => $postcode,
+					'notes'     => $notes,
+				)
+			);
+			if ( is_wp_error( $cust_id ) ) {
+				wp_safe_redirect( esc_url_raw( add_query_arg( 'trdsp_booked', 'error', $redirect ) ) );
+				exit;
+			}
 		}
 
 		$job_id = TRDSP_Jobs::save(
@@ -200,15 +211,38 @@ class TRDSP_Booking {
 				'title'        => $title,
 				'status'       => 'requested',
 				'scheduled_at' => isset( $_POST['trdsp_scheduled_at'] ) ? sanitize_text_field( wp_unslash( $_POST['trdsp_scheduled_at'] ) ) : '',
-				'address_1'    => isset( $_POST['trdsp_address_1'] ) ? sanitize_text_field( wp_unslash( $_POST['trdsp_address_1'] ) ) : '',
-				'city'         => isset( $_POST['trdsp_city'] ) ? sanitize_text_field( wp_unslash( $_POST['trdsp_city'] ) ) : '',
-				'state'        => isset( $_POST['trdsp_state'] ) ? sanitize_text_field( wp_unslash( $_POST['trdsp_state'] ) ) : '',
-				'postcode'     => isset( $_POST['trdsp_postcode'] ) ? sanitize_text_field( wp_unslash( $_POST['trdsp_postcode'] ) ) : '',
+				'address_1'    => $address_1,
+				'city'         => $city,
+				'state'        => $state,
+				'postcode'     => $postcode,
 			)
 		);
 		if ( is_wp_error( $job_id ) ) {
 			wp_safe_redirect( esc_url_raw( add_query_arg( 'trdsp_booked', 'error', $redirect ) ) );
 			exit;
+		}
+
+		if ( $existing ) {
+			$submitted_lines = array();
+			if ( '' !== $name && (string) ( $existing['name'] ?? '' ) !== $name ) {
+				/* translators: %s: Name submitted on the public booking form. */
+				$submitted_lines[] = sprintf( __( 'Submitted name: %s', 'trade-dispatch' ), $name );
+			}
+			if ( '' !== $phone && (string) ( $existing['phone'] ?? '' ) !== $phone ) {
+				/* translators: %s: Phone number submitted on the public booking form. */
+				$submitted_lines[] = sprintf( __( 'Submitted phone: %s', 'trade-dispatch' ), $phone );
+			}
+			if ( '' !== $notes ) {
+				/* translators: %s: Notes submitted on the public booking form. */
+				$submitted_lines[] = sprintf( __( 'Booking notes: %s', 'trade-dispatch' ), $notes );
+			}
+			if ( ! empty( $submitted_lines ) && class_exists( 'TRDSP_Notes' ) ) {
+				TRDSP_Notes::add(
+					(int) $job_id,
+					__( 'Public booking submission (existing customer record unchanged):', 'trade-dispatch' ) . "\n" . implode( "\n", $submitted_lines ),
+					0
+				);
+			}
 		}
 
 		$job = TRDSP_Jobs::get( (int) $job_id );
@@ -450,6 +484,9 @@ class TRDSP_Booking {
 	 * @param string $email Email address.
 	 */
 	protected static function maybe_create_portal_user( $name, $email ) {
+		if ( class_exists( 'TRDSP_Disposable_Email' ) && TRDSP_Disposable_Email::is_disposable( $email ) ) {
+			return;
+		}
 		if ( email_exists( $email ) ) {
 			return;
 		}

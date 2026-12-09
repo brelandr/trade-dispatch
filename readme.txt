@@ -2,9 +2,9 @@
 Contributors: brelandr
 Tags: booking, scheduling, jobs, dispatch, field-service
 Requires at least: 6.2
-Tested up to: 7.0
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.3.54
+Stable tag: 0.3.56
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -81,6 +81,12 @@ The public forms use a WordPress security token that can expire when the page is
 
 == Changelog ==
 
+= 0.3.56 =
+* Security: Public booking submissions for an existing customer email no longer overwrite or blank the customer record on file. Submitted address stays on the requested job, and any differing name, phone, or notes are saved as a job note for office review. Reported by kta1kri, an independent security researcher focused on coordinated vulnerability disclosure and security audits.
+
+= 0.3.55 =
+* Compatibility: Tested up to WordPress 7.2.
+
 = 0.3.54 =
 * Fix: Extra Trade Dispatch roles cannot be changed on your own profile. The role checkboxes are hidden for the current user, and profile save refuses self-edits.
 
@@ -131,6 +137,9 @@ The public forms use a WordPress security token that can expire when the page is
 0.3.42 through 0.1.0 added customers, jobs, estimates, notes, booking and portal shortcodes/blocks, Customer/Employee/Dispatcher roles, the Requests inbox, the Emails screen, services, suggested visit times, recurring jobs, printed work orders, crew tomorrow emails, GDPR export/erase, and extension hooks (including email placeholders) so add-ons can show invoices, photos, time, and checklists without changing free records.
 
 == Upgrade Notice ==
+
+= 0.3.56 =
+Security update: public booking submissions no longer overwrite existing customer records by email. Thanks to kta1kri for the responsible disclosure.
 
 = 0.3.54 =
 Trade Dispatch extra roles can no longer be assigned or removed on your own profile.

@@ -19,6 +19,7 @@ rsync -az --delete \
 	--exclude '.gitignore' \
 	--exclude '.gitattributes' \
 	--exclude '.gitkeep' \
+	--exclude '.distignore' \
 	--exclude '.DS_Store' \
 	--exclude 'node_modules/' \
 	--exclude 'vendor/' \
@@ -30,7 +31,7 @@ rsync -az --delete \
 	--exclude 'phpcs.xml' \
 	--exclude 'phpcs-security.xml' \
 	--exclude '*.zip' \
-	--exclude 'deploy-to-hub.sh' \
+	--exclude '*.sh' \
 	"${ROOT}/" "${REMOTE}"
 
 echo "Hub deploy complete: /home/tradedispatch/public_html/wp-content/plugins/trade-dispatch/"
