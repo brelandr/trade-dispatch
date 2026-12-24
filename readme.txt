@@ -4,7 +4,7 @@ Tags: booking, scheduling, jobs, dispatch, field-service
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.3.57
+Stable tag: 0.3.58
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -81,6 +81,9 @@ The public forms use a WordPress security token that can expire when the page is
 
 == Changelog ==
 
+= 0.3.58 =
+* Fix: Removed one-time portal account backfill that never linked users (WordPress returns stdClass from get_users fields, not WP_User). Offices can **Email portal link** on the customer edit screen; invites use the customer email on file and a signed claim link. Thanks to kta1kri.
+
 = 0.3.57 =
 * Security: Customer portal and `/trade-dispatch/v1/portal/*` routes resolve the customer by linked WordPress user ID, not the account email address (REST profile email changes can no longer impersonate another customer). New accounts are linked when the office confirms a booking; existing emails receive a signed portal invite. Changing a user email clears the portal link. Thanks to kta1kri.
 
@@ -140,6 +143,9 @@ The public forms use a WordPress security token that can expire when the page is
 0.3.42 through 0.1.0 added customers, jobs, estimates, notes, booking and portal shortcodes/blocks, Customer/Employee/Dispatcher roles, the Requests inbox, the Emails screen, services, suggested visit times, recurring jobs, printed work orders, crew tomorrow emails, GDPR export/erase, and extension hooks (including email placeholders) so add-ons can show invoices, photos, time, and checklists without changing free records.
 
 == Upgrade Notice ==
+
+= 0.3.58 =
+If customers lost portal access after 0.3.57, open their customer record and use **Email portal link**. Thanks to kta1kri.
 
 = 0.3.57 =
 Security: portal access no longer follows account email alone. Thanks to kta1kri. Update recommended.

@@ -253,8 +253,9 @@ if ( is_wp_error( $rivera ) || is_wp_error( $chen ) || is_wp_error( $brooks ) ) 
 if ( class_exists( 'TRDSP_Roles' ) ) {
 	TRDSP_Roles::maybe_register();
 }
+$maya_user_id = 0;
 if ( ! username_exists( 'maya' ) && ! email_exists( 'maya.rivera@example.com' ) ) {
-	wp_insert_user(
+	$maya_user_id = wp_insert_user(
 		array(
 			'user_login'   => 'maya',
 			'user_email'   => 'maya.rivera@example.com',
@@ -263,6 +264,14 @@ if ( ! username_exists( 'maya' ) && ! email_exists( 'maya.rivera@example.com' ) 
 			'role'         => 'trdsp_customer',
 		)
 	);
+} else {
+	$maya_user = get_user_by( 'login', 'maya' );
+	if ( $maya_user instanceof WP_User ) {
+		$maya_user_id = (int) $maya_user->ID;
+	}
+}
+if ( ! is_wp_error( $maya_user_id ) && $maya_user_id > 0 && is_int( $rivera ) ) {
+	TRDSP_Customers::link_wp_user( (int) $rivera, (int) $maya_user_id );
 }
 
 $tomorrow  = gmdate( 'Y-m-d H:i:s', time() + DAY_IN_SECONDS + 9 * HOUR_IN_SECONDS );

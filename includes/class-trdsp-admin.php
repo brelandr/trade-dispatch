@@ -23,6 +23,7 @@ class TRDSP_Admin {
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue' ) );
 		add_action( 'admin_notices', array( $this, 'notices' ) );
 		add_action( 'admin_post_trdsp_save_customer', array( $this, 'handle_save_customer' ) );
+		add_action( 'admin_post_trdsp_send_portal_link', array( $this, 'handle_send_portal_link' ) );
 		add_action( 'admin_post_trdsp_delete_customer', array( $this, 'handle_delete_customer' ) );
 		add_action( 'admin_post_trdsp_save_job', array( $this, 'handle_save_job' ) );
 		add_action( 'admin_post_trdsp_delete_job', array( $this, 'handle_delete_job' ) );
@@ -95,6 +96,10 @@ class TRDSP_Admin {
 			$messages = array(
 				'customer_saved'    => __( 'Customer saved.', 'trade-dispatch' ),
 				'customer_deleted'  => __( 'Customer deleted.', 'trade-dispatch' ),
+				'portal_link_sent'  => __( 'Portal link emailed to the customer address on file.', 'trade-dispatch' ),
+				'portal_link_no_email' => __( 'Add a valid customer email before sending a portal link.', 'trade-dispatch' ),
+				'portal_link_linked' => __( 'This customer already has a linked portal account.', 'trade-dispatch' ),
+				'portal_link_fail'  => __( 'Could not send the portal link. Try again.', 'trade-dispatch' ),
 				'job_saved'         => __( 'Job saved.', 'trade-dispatch' ),
 				'job_deleted'       => __( 'Job deleted.', 'trade-dispatch' ),
 				'note_saved'        => __( 'Note added.', 'trade-dispatch' ),
@@ -1361,6 +1366,29 @@ class TRDSP_Admin {
 		$this->field_text( 'postcode', __( 'Postal code', 'trade-dispatch' ), (string) ( $customer['postcode'] ?? '' ) );
 		echo '<tr><th scope="row"><label for="notes">' . esc_html__( 'Notes', 'trade-dispatch' ) . '</label></th><td>';
 		echo '<textarea name="notes" id="notes" class="large-text" rows="4">' . esc_textarea( (string) ( $customer['notes'] ?? '' ) ) . '</textarea></td></tr>';
+		if ( $id > 0 ) {
+			$linked_uid = (int) ( $customer['wp_user_id'] ?? 0 );
+			echo '<tr><th scope="row">' . esc_html__( 'Portal account', 'trade-dispatch' ) . '</th><td>';
+			if ( $linked_uid > 0 ) {
+				$linked = get_userdata( $linked_uid );
+				if ( $linked instanceof WP_User ) {
+					echo '<p>' . esc_html__( 'Linked WordPress user:', 'trade-dispatch' ) . ' <strong>' . esc_html( $linked->user_login ) . '</strong> (' . esc_html( $linked->user_email ) . ')</p>';
+				} else {
+					echo '<p>' . esc_html__( 'Linked to a WordPress user that no longer exists. Send a new portal link to reconnect.', 'trade-dispatch' ) . '</p>';
+				}
+			} else {
+				echo '<p class="description">' . esc_html__( 'No portal account is linked yet. After 0.3.57, customers connect with a signed link (inbox proof), not by matching account email alone.', 'trade-dispatch' ) . '</p>';
+			}
+			if ( $linked_uid < 1 || ! get_userdata( $linked_uid ) ) {
+				$portal_action = add_query_arg( 'action', 'trdsp_send_portal_link', admin_url( 'admin-post.php' ) );
+				echo '<form method="post" action="' . esc_url( $portal_action ) . '" style="margin-top:8px;">';
+				echo '<input type="hidden" name="customer_id" value="' . esc_attr( (string) $id ) . '" />';
+				wp_nonce_field( 'trdsp_send_portal_link', 'trdsp_send_portal_link_nonce' );
+				submit_button( __( 'Email portal link', 'trade-dispatch' ), 'secondary', 'submit', false );
+				echo '</form>';
+			}
+			echo '</td></tr>';
+		}
 		echo '</table>';
 		submit_button( $id > 0 ? __( 'Update customer', 'trade-dispatch' ) : __( 'Create customer', 'trade-dispatch' ) );
 		echo '</form>';
@@ -1997,6 +2025,43 @@ class TRDSP_Admin {
 				)
 			)
 		);
+		exit;
+	}
+
+	/**
+	 * Email a signed portal link to the customer address on file.
+	 */
+	public function handle_send_portal_link() {
+		if ( ! isset( $_POST['trdsp_send_portal_link_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['trdsp_send_portal_link_nonce'] ) ), 'trdsp_send_portal_link' ) ) {
+			wp_die( esc_html__( 'Security check failed.', 'trade-dispatch' ) );
+		}
+		if ( ! TRDSP_Roles::can_manage_customers() ) {
+			wp_die( esc_html__( 'You do not have permission to access this page.', 'trade-dispatch' ) );
+		}
+		$id       = isset( $_POST['customer_id'] ) ? absint( wp_unslash( $_POST['customer_id'] ) ) : 0;
+		$redirect = add_query_arg(
+			array(
+				'page'        => 'trade-dispatch-customers',
+				'trdsp_view'  => 'edit',
+				'customer_id' => $id,
+			),
+			admin_url( 'admin.php' )
+		);
+		$customer = $id > 0 ? TRDSP_Customers::get( $id ) : null;
+		if ( ! $customer ) {
+			wp_safe_redirect( esc_url_raw( add_query_arg( 'trdsp_notice', 'portal_link_fail', $redirect ) ) );
+			exit;
+		}
+		if ( (int) ( $customer['wp_user_id'] ?? 0 ) > 0 && get_userdata( (int) $customer['wp_user_id'] ) ) {
+			wp_safe_redirect( esc_url_raw( add_query_arg( 'trdsp_notice', 'portal_link_linked', $redirect ) ) );
+			exit;
+		}
+		if ( ! is_email( (string) ( $customer['email'] ?? '' ) ) ) {
+			wp_safe_redirect( esc_url_raw( add_query_arg( 'trdsp_notice', 'portal_link_no_email', $redirect ) ) );
+			exit;
+		}
+		$sent = class_exists( 'TRDSP_Portal_Link' ) && TRDSP_Portal_Link::send_invite_for_customer( $id );
+		wp_safe_redirect( esc_url_raw( add_query_arg( 'trdsp_notice', $sent ? 'portal_link_sent' : 'portal_link_fail', $redirect ) ) );
 		exit;
 	}
 

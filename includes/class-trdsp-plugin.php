@@ -105,6 +105,11 @@ class TRDSP_Plugin {
 		if ( (string) $installed !== (string) TRDSP_DB_VERSION ) {
 			TRDSP_Activator::create_tables();
 		}
+		// 0.3.58: removed broken email backfill; clear stale flag so sites do not think backfill ran.
+		if ( ! get_option( 'trdsp_portal_uid_backfill_removed_v58' ) ) {
+			delete_option( 'trdsp_portal_uid_backfill_v1' );
+			update_option( 'trdsp_portal_uid_backfill_removed_v58', '1', true );
+		}
 	}
 
 	/**

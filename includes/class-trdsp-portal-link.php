@@ -44,16 +44,17 @@ class TRDSP_Portal_Link {
 	 *
 	 * @param int    $customer_id Customer row ID.
 	 * @param string $email       Customer email on file.
+	 * @return bool Whether wp_mail was attempted.
 	 */
 	public static function send_invite( $customer_id, $email ) {
 		$customer_id = absint( $customer_id );
 		$email       = sanitize_email( $email );
 		if ( $customer_id < 1 || ! is_email( $email ) ) {
-			return;
+			return false;
 		}
 		$customer = TRDSP_Customers::get( $customer_id );
 		if ( ! $customer || (int) ( $customer['wp_user_id'] ?? 0 ) > 0 ) {
-			return;
+			return false;
 		}
 		$token = wp_generate_password( 32, false, false );
 		set_transient(
@@ -79,10 +80,24 @@ class TRDSP_Portal_Link {
 		}
 		/* translators: %s: Site or business name. */
 		$subject = sprintf( __( 'Open your %s customer portal', 'trade-dispatch' ), $business );
-		$body    = __( 'Your visit was confirmed. To view visits and estimates in the customer portal, open the link below while signed in with this email address, or sign in and we will connect your account.', 'trade-dispatch' ) . "\n\n";
+		$body    = __( 'To view visits and estimates in the customer portal, open the link below while signed in with this email address (or sign in first), then we will connect your account.', 'trade-dispatch' ) . "\n\n";
 		$body   .= $claim_url . "\n\n";
 		$body   .= __( 'This link expires in seven days. If you did not request service, you can ignore this message.', 'trade-dispatch' );
-		wp_mail( $email, $subject, $body );
+		return (bool) wp_mail( $email, $subject, $body );
+	}
+
+	/**
+	 * Staff-triggered invite using the email stored on the customer record.
+	 *
+	 * @param int $customer_id Customer row ID.
+	 * @return bool
+	 */
+	public static function send_invite_for_customer( $customer_id ) {
+		$customer = TRDSP_Customers::get( absint( $customer_id ) );
+		if ( ! $customer ) {
+			return false;
+		}
+		return self::send_invite( (int) $customer['id'], (string) ( $customer['email'] ?? '' ) );
 	}
 
 	/**
