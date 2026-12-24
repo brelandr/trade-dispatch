@@ -69,7 +69,7 @@ No. Assign jobs to any WordPress user.
 
 = Does the public booking form create a WordPress user? =
 
-No. A public request stores a customer record and a requested job only. After the office confirms the visit, Trade Dispatch creates a Customer-role account (if that email is new) so the customer can open the portal. Existing WordPress users with the same email are reused.
+No. A public request stores a customer record and a requested job only. After the office confirms the visit, Trade Dispatch creates a Customer-role account (if that email is new) so the customer can open the portal. If that email already has a WordPress account, the customer receives a signed portal link by email.
 
 = Does the free plugin phone home? =
 
