@@ -4,7 +4,7 @@ Tags: booking, scheduling, jobs, dispatch, field-service
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.3.56
+Stable tag: 0.3.57
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -18,14 +18,14 @@ The free plugin is a complete web/office tool. There are no crew caps and no lic
 
 Roles (in addition to Administrator):
 
-* **Customer** — created when the office confirms a booking (if that email is new), so the visitor can log in to the portal. An existing WordPress user with the same email is reused (including a Subscriber). The public form does not create an account.
+* **Customer** — created when the office confirms a booking (if that email is new), so the visitor can log in to the portal. If that email already has a WordPress account, the customer receives a signed portal link by email. The public form does not create an account.
 * **Employee** — sees assigned jobs only.
 * **Dispatcher** — runs the office (jobs, customers, estimates) without editing pages, themes, or plugins.
 
 Shortcodes and Gutenberg blocks:
 
 * `[trdsp_booking]` or the **Trade Dispatch Booking** block — public booking request form
-* `[trdsp_portal]` or the **Trade Dispatch Portal** block — customer portal for logged-in visitors (matched by email)
+* `[trdsp_portal]` or the **Trade Dispatch Portal** block — customer portal for logged-in visitors (matched by linked WordPress user ID, not account email alone)
 
 A public booking stores a customer record and a requested job. A Customer-role WordPress account is created only after the office confirms the visit (if that email is new), so the public form cannot create users or send new-account emails. Estimates are office records only and do not process payments.
 
@@ -81,8 +81,11 @@ The public forms use a WordPress security token that can expire when the page is
 
 == Changelog ==
 
+= 0.3.57 =
+* Security: Customer portal and `/trade-dispatch/v1/portal/*` routes resolve the customer by linked WordPress user ID, not the account email address (REST profile email changes can no longer impersonate another customer). New accounts are linked when the office confirms a booking; existing emails receive a signed portal invite. Changing a user email clears the portal link. Thanks to kta1kri.
+
 = 0.3.56 =
-* Security: Public booking submissions for an existing customer email no longer overwrite or blank the customer record on file. Submitted address stays on the requested job, and any differing name, phone, or notes are saved as a job note for office review. Reported by kta1kri, an independent security researcher focused on coordinated vulnerability disclosure and security audits.
+* Security: The public booking form no longer overwrites an existing customer when someone submits a known email address. The job still attaches to that customer; differing contact details are stored on the job note for office review. Thanks to kta1kri for responsible disclosure.
 
 = 0.3.55 =
 * Compatibility: Tested up to WordPress 7.2.
@@ -138,8 +141,11 @@ The public forms use a WordPress security token that can expire when the page is
 
 == Upgrade Notice ==
 
+= 0.3.57 =
+Security: portal access no longer follows account email alone. Thanks to kta1kri. Update recommended.
+
 = 0.3.56 =
-Security update: public booking submissions no longer overwrite existing customer records by email. Thanks to kta1kri for the responsible disclosure.
+Security: public booking no longer overwrites existing customers by email. Thanks to kta1kri. Update recommended.
 
 = 0.3.54 =
 Trade Dispatch extra roles can no longer be assigned or removed on your own profile.

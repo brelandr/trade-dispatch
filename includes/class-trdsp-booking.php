@@ -434,7 +434,7 @@ class TRDSP_Booking {
 		if ( ! $customer ) {
 			return;
 		}
-		self::maybe_create_portal_user( (string) $customer['name'], (string) $customer['email'] );
+		self::maybe_create_portal_user( (int) $customer['id'], (string) $customer['name'], (string) $customer['email'] );
 	}
 
 	/**
@@ -480,14 +480,27 @@ class TRDSP_Booking {
 	/**
 	 * Create a Customer-role account so they can open the portal.
 	 *
-	 * @param string $name  Display name.
-	 * @param string $email Email address.
+	 * @param int    $customer_id Customer row ID.
+	 * @param string $name        Display name.
+	 * @param string $email       Email address.
 	 */
-	protected static function maybe_create_portal_user( $name, $email ) {
+	protected static function maybe_create_portal_user( $customer_id, $name, $email ) {
+		$customer_id = absint( $customer_id );
+		$email       = sanitize_email( $email );
+		if ( $customer_id < 1 || ! is_email( $email ) ) {
+			return;
+		}
 		if ( class_exists( 'TRDSP_Disposable_Email' ) && TRDSP_Disposable_Email::is_disposable( $email ) ) {
 			return;
 		}
+		$customer = TRDSP_Customers::get( $customer_id );
+		if ( ! $customer || (int) ( $customer['wp_user_id'] ?? 0 ) > 0 ) {
+			return;
+		}
 		if ( email_exists( $email ) ) {
+			if ( class_exists( 'TRDSP_Portal_Link' ) ) {
+				TRDSP_Portal_Link::send_invite( $customer_id, $email );
+			}
 			return;
 		}
 		$base = sanitize_user( (string) strstr( $email, '@', true ), true );
@@ -514,6 +527,7 @@ class TRDSP_Booking {
 			)
 		);
 		if ( ! is_wp_error( $user_id ) ) {
+			TRDSP_Customers::link_wp_user( $customer_id, (int) $user_id );
 			wp_new_user_notification( $user_id, null, 'user' );
 		}
 	}

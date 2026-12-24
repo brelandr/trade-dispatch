@@ -76,10 +76,9 @@ class TRDSP_Portal {
 			return '<div class="trdsp-portal"><p>' . esc_html__( 'Log in to view your scheduled visits and service history.', 'trade-dispatch' ) . '</p><p><a class="trdsp-submit" href="' . esc_url( $login ) . '">' . esc_html__( 'Log in', 'trade-dispatch' ) . '</a></p></div>';
 		}
 
-		$user     = wp_get_current_user();
-		$customer = TRDSP_Customers::get_by_email( (string) $user->user_email );
+		$customer = class_exists( 'TRDSP_Portal_Link' ) ? TRDSP_Portal_Link::customer_for_user() : null;
 		if ( ! $customer ) {
-			return '<div class="trdsp-portal"><p>' . esc_html__( 'No customer record is linked to this account yet. Use the same email you booked with, or ask the office to add you.', 'trade-dispatch' ) . '</p></div>';
+			return '<div class="trdsp-portal"><p>' . esc_html__( 'No customer record is linked to this account yet. Open the portal link from your confirmation email, or ask the office to resend it.', 'trade-dispatch' ) . '</p></div>';
 		}
 
 		$jobs = TRDSP_Jobs::query(
@@ -186,6 +185,8 @@ class TRDSP_Portal {
 			echo '<p class="trdsp-notice trdsp-notice-ok">' . esc_html__( 'The office received your request to schedule this estimate.', 'trade-dispatch' ) . '</p>';
 		} elseif ( 'estimate_accepted' === $flag ) {
 			echo '<p class="trdsp-notice trdsp-notice-ok">' . esc_html__( 'You accepted this estimate. It is not a payment — the office will follow up.', 'trade-dispatch' ) . '</p>';
+		} elseif ( 'linked' === $flag ) {
+			echo '<p class="trdsp-notice trdsp-notice-ok">' . esc_html__( 'Your account is now linked to your customer record.', 'trade-dispatch' ) . '</p>';
 		} elseif ( 'error' === $flag ) {
 			echo '<p class="trdsp-notice trdsp-notice-err">' . esc_html__( 'Could not send that request. Try again or contact the office.', 'trade-dispatch' ) . '</p>';
 		}
@@ -359,8 +360,7 @@ class TRDSP_Portal {
 		$redirect = isset( $_POST['trdsp_redirect'] ) ? esc_url_raw( wp_unslash( $_POST['trdsp_redirect'] ) ) : home_url( '/' );
 		$safe     = wp_validate_redirect( $redirect, home_url( '/' ) );
 		$job      = TRDSP_Jobs::get( $id );
-		$user     = wp_get_current_user();
-		$customer = TRDSP_Customers::get_by_email( (string) $user->user_email );
+		$customer = class_exists( 'TRDSP_Portal_Link' ) ? TRDSP_Portal_Link::customer_for_user() : null;
 		if ( ! $job || ! $customer || (int) $job['customer_id'] !== (int) $customer['id'] || ! self::job_is_open( $job ) ) {
 			wp_safe_redirect( esc_url_raw( add_query_arg( 'trdsp_portal', 'error', $safe ) ) );
 			exit;
@@ -412,8 +412,7 @@ class TRDSP_Portal {
 		$redirect = isset( $_POST['trdsp_redirect'] ) ? esc_url_raw( wp_unslash( $_POST['trdsp_redirect'] ) ) : home_url( '/' );
 		$safe     = wp_validate_redirect( $redirect, home_url( '/' ) );
 		$estimate = TRDSP_Estimates::get( $id );
-		$user     = wp_get_current_user();
-		$customer = TRDSP_Customers::get_by_email( (string) $user->user_email );
+		$customer = class_exists( 'TRDSP_Portal_Link' ) ? TRDSP_Portal_Link::customer_for_user() : null;
 		if ( ! $estimate || ! $customer || (int) $estimate['customer_id'] !== (int) $customer['id'] || 'sent' !== (string) $estimate['status'] ) {
 			wp_safe_redirect( esc_url_raw( add_query_arg( 'trdsp_portal', 'error', $safe ) ) );
 			exit;
@@ -450,8 +449,7 @@ class TRDSP_Portal {
 		$redirect = isset( $_POST['trdsp_redirect'] ) ? esc_url_raw( wp_unslash( $_POST['trdsp_redirect'] ) ) : home_url( '/' );
 		$safe     = wp_validate_redirect( $redirect, home_url( '/' ) );
 		$estimate = TRDSP_Estimates::get( $id );
-		$user     = wp_get_current_user();
-		$customer = TRDSP_Customers::get_by_email( (string) $user->user_email );
+		$customer = class_exists( 'TRDSP_Portal_Link' ) ? TRDSP_Portal_Link::customer_for_user() : null;
 		if ( ! $estimate || ! $customer || (int) $estimate['customer_id'] !== (int) $customer['id'] || 'sent' !== (string) $estimate['status'] ) {
 			wp_safe_redirect( esc_url_raw( add_query_arg( 'trdsp_portal', 'error', $safe ) ) );
 			exit;
@@ -500,8 +498,7 @@ class TRDSP_Portal {
 			wp_die( esc_html__( 'Unauthorized.', 'trade-dispatch' ) );
 		}
 		$job      = TRDSP_Jobs::get( $id );
-		$user     = wp_get_current_user();
-		$customer = TRDSP_Customers::get_by_email( (string) $user->user_email );
+		$customer = class_exists( 'TRDSP_Portal_Link' ) ? TRDSP_Portal_Link::customer_for_user() : null;
 		if ( ! $job || ! $customer || (int) $job['customer_id'] !== (int) $customer['id'] || empty( $job['scheduled_at'] ) ) {
 			wp_die( esc_html__( 'Visit not found.', 'trade-dispatch' ) );
 		}

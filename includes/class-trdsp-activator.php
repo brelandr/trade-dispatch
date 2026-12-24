@@ -55,6 +55,7 @@ class TRDSP_Activator {
 
 		$sql = "CREATE TABLE {$customers} (
 			id bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+			wp_user_id bigint(20) UNSIGNED NOT NULL DEFAULT 0,
 			name varchar(191) NOT NULL DEFAULT '',
 			email varchar(191) NOT NULL DEFAULT '',
 			phone varchar(50) NOT NULL DEFAULT '',
@@ -66,7 +67,8 @@ class TRDSP_Activator {
 			created_at datetime NOT NULL,
 			updated_at datetime NOT NULL,
 			PRIMARY KEY  (id),
-			KEY email (email)
+			KEY email (email),
+			KEY wp_user_id (wp_user_id)
 		) {$charset_collate};
 
 		CREATE TABLE {$jobs} (
@@ -134,6 +136,41 @@ class TRDSP_Activator {
 		}
 		dbDelta( $sql );
 
+		self::maybe_backfill_portal_user_links();
+
 		update_option( 'trdsp_db_version', TRDSP_DB_VERSION );
+	}
+
+	/**
+	 * One-time: link existing Customer-role demo/office accounts created before wp_user_id.
+	 */
+	protected static function maybe_backfill_portal_user_links() {
+		if ( get_option( 'trdsp_portal_uid_backfill_v1' ) ) {
+			return;
+		}
+		if ( ! class_exists( 'TRDSP_Customers' ) ) {
+			return;
+		}
+		$users = get_users(
+			array(
+				'role__in' => array( 'trdsp_customer' ),
+				'fields'   => array( 'ID', 'user_email' ),
+			)
+		);
+		foreach ( $users as $user ) {
+			if ( ! $user instanceof WP_User ) {
+				continue;
+			}
+			$uid = (int) $user->ID;
+			if ( $uid < 1 || TRDSP_Customers::get_by_user_id( $uid ) ) {
+				continue;
+			}
+			$customer = TRDSP_Customers::get_by_email( (string) $user->user_email );
+			if ( ! $customer || (int) ( $customer['wp_user_id'] ?? 0 ) > 0 ) {
+				continue;
+			}
+			TRDSP_Customers::link_wp_user( (int) $customer['id'], $uid );
+		}
+		update_option( 'trdsp_portal_uid_backfill_v1', '1', true );
 	}
 }

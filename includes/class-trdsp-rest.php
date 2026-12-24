@@ -64,15 +64,14 @@ class TRDSP_REST {
 	}
 
 	/**
-	 * Jobs for the customer matching the current user's email.
+	 * Jobs for the customer linked to the current WordPress user ID.
 	 *
 	 * @param \WP_REST_Request $request Request.
 	 * @return \WP_REST_Response|\WP_Error
 	 */
 	public static function portal_jobs( $request ) {
 		unset( $request );
-		$user     = wp_get_current_user();
-		$customer = TRDSP_Customers::get_by_email( (string) $user->user_email );
+		$customer = class_exists( 'TRDSP_Portal_Link' ) ? TRDSP_Portal_Link::customer_for_user() : null;
 		if ( ! $customer ) {
 			return rest_ensure_response( array() );
 		}
@@ -100,15 +99,14 @@ class TRDSP_REST {
 	}
 
 	/**
-	 * Estimates for the customer matching the current user's email.
+	 * Estimates for the customer linked to the current WordPress user ID.
 	 *
 	 * @param \WP_REST_Request $request Request.
 	 * @return \WP_REST_Response|\WP_Error
 	 */
 	public static function portal_estimates( $request ) {
 		unset( $request );
-		$user     = wp_get_current_user();
-		$customer = TRDSP_Customers::get_by_email( (string) $user->user_email );
+		$customer = class_exists( 'TRDSP_Portal_Link' ) ? TRDSP_Portal_Link::customer_for_user() : null;
 		if ( ! $customer ) {
 			return rest_ensure_response( array() );
 		}

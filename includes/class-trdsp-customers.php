@@ -51,6 +51,27 @@ class TRDSP_Customers {
 	 * @param string $email Email.
 	 * @return array<string,mixed>|null
 	 */
+	public static function get_by_user_id( $user_id ) {
+		global $wpdb;
+		$user_id = absint( $user_id );
+		if ( $user_id < 1 ) {
+			return null;
+		}
+		$table = self::table();
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table lookup.
+		$row = $wpdb->get_row(
+			$wpdb->prepare( 'SELECT * FROM %i WHERE wp_user_id = %d LIMIT 1', $table, $user_id ),
+			ARRAY_A
+		);
+		return is_array( $row ) ? $row : null;
+	}
+
+	/**
+	 * Find by email.
+	 *
+	 * @param string $email Email.
+	 * @return array<string,mixed>|null
+	 */
 	public static function get_by_email( $email ) {
 		global $wpdb;
 		$email = sanitize_email( $email );
@@ -64,6 +85,81 @@ class TRDSP_Customers {
 			ARRAY_A
 		);
 		return is_array( $row ) ? $row : null;
+	}
+
+	/**
+	 * Bind a WordPress user to a customer for portal access.
+	 *
+	 * @param int $customer_id Customer row ID.
+	 * @param int $user_id     WordPress user ID.
+	 * @return true|\WP_Error
+	 */
+	public static function link_wp_user( $customer_id, $user_id ) {
+		global $wpdb;
+		$customer_id = absint( $customer_id );
+		$user_id     = absint( $user_id );
+		if ( $customer_id < 1 || $user_id < 1 ) {
+			return new WP_Error( 'trdsp_portal_link', __( 'Invalid portal link request.', 'trade-dispatch' ) );
+		}
+		$customer = self::get( $customer_id );
+		if ( ! $customer ) {
+			return new WP_Error( 'trdsp_portal_link', __( 'Customer not found.', 'trade-dispatch' ) );
+		}
+		if ( (int) ( $customer['wp_user_id'] ?? 0 ) > 0 && (int) $customer['wp_user_id'] !== $user_id ) {
+			return new WP_Error( 'trdsp_portal_link', __( 'This customer is already linked to another account.', 'trade-dispatch' ) );
+		}
+		$other = self::get_by_user_id( $user_id );
+		if ( $other && (int) $other['id'] !== $customer_id ) {
+			return new WP_Error( 'trdsp_portal_link', __( 'This account is already linked to another customer.', 'trade-dispatch' ) );
+		}
+		if ( (int) ( $customer['wp_user_id'] ?? 0 ) === $user_id ) {
+			return true;
+		}
+		$table = self::table();
+		$now   = gmdate( 'Y-m-d H:i:s' );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table update.
+		$updated = $wpdb->update(
+			self::table(),
+			array(
+				'wp_user_id' => $user_id,
+				'updated_at' => $now,
+			),
+			array( 'id' => $customer_id ),
+			array( '%d', '%s' ),
+			array( '%d' )
+		);
+		if ( false === $updated ) {
+			return new WP_Error( 'trdsp_portal_link', __( 'Could not link the portal account.', 'trade-dispatch' ) );
+		}
+		update_user_meta( $user_id, 'trdsp_portal_customer_id', $customer_id );
+		return true;
+	}
+
+	/**
+	 * Drop portal link when a user changes email or is removed.
+	 *
+	 * @param int $user_id WordPress user ID.
+	 */
+	public static function clear_wp_user_link( $user_id ) {
+		global $wpdb;
+		$user_id = absint( $user_id );
+		if ( $user_id < 1 ) {
+			return;
+		}
+		$table = self::table();
+		$now   = gmdate( 'Y-m-d H:i:s' );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table update.
+		$wpdb->update(
+			$table,
+			array(
+				'wp_user_id' => 0,
+				'updated_at' => $now,
+			),
+			array( 'wp_user_id' => $user_id ),
+			array( '%d', '%s' ),
+			array( '%d' )
+		);
+		delete_user_meta( $user_id, 'trdsp_portal_customer_id' );
 	}
 
 	/**
@@ -155,6 +251,7 @@ class TRDSP_Customers {
 		$now  = gmdate( 'Y-m-d H:i:s' );
 		$id   = isset( $data['id'] ) ? absint( $data['id'] ) : 0;
 		$row  = array(
+			'wp_user_id' => isset( $data['wp_user_id'] ) ? absint( $data['wp_user_id'] ) : 0,
 			'name'      => sanitize_text_field( (string) ( $data['name'] ?? '' ) ),
 			'email'     => sanitize_email( (string) ( $data['email'] ?? '' ) ),
 			'phone'     => sanitize_text_field( (string) ( $data['phone'] ?? '' ) ),
@@ -170,8 +267,12 @@ class TRDSP_Customers {
 		}
 
 		if ( $id > 0 ) {
+			$existing = self::get( $id );
+			if ( $existing && ! isset( $data['wp_user_id'] ) ) {
+				$row['wp_user_id'] = (int) ( $existing['wp_user_id'] ?? 0 );
+			}
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table update.
-			$updated = $wpdb->update( self::table(), $row, array( 'id' => $id ), array( '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s' ), array( '%d' ) );
+			$updated = $wpdb->update( self::table(), $row, array( 'id' => $id ), array( '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s' ), array( '%d' ) );
 			if ( false === $updated ) {
 				return new WP_Error( 'trdsp_customer_update', __( 'Could not update customer.', 'trade-dispatch' ) );
 			}
@@ -190,7 +291,7 @@ class TRDSP_Customers {
 		$inserted = $wpdb->insert(
 			self::table(),
 			$row,
-			array( '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s' )
+			array( '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s' )
 		);
 		if ( false === $inserted ) {
 			return new WP_Error( 'trdsp_customer_insert', __( 'Could not create customer.', 'trade-dispatch' ) );

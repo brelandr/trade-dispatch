@@ -57,6 +57,9 @@ class TRDSP_Plugin {
 		TRDSP_Privacy::hooks();
 		TRDSP_Booking::hooks();
 		TRDSP_Services::hooks();
+		TRDSP_Portal_Link::hooks();
+		add_action( 'profile_update', array( 'TRDSP_Portal_Link', 'maybe_clear_link_on_email_change' ), 10, 2 );
+		add_action( 'deleted_user', array( 'TRDSP_Customers', 'clear_wp_user_link' ) );
 		TRDSP_Portal::hooks();
 		TRDSP_Blocks::hooks();
 		TRDSP_REST::hooks();
